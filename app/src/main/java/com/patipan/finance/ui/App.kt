@@ -82,8 +82,8 @@ private fun MainContent(vm: FinanceVM) {
                 }
             }
             // เฟดนุ่ม ๆ ด้านล่าง ให้การ์ดที่เลื่อนผ่านหายไปอย่างนุ่มนวล
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(110.dp)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, BgBottom.copy(alpha = 0.92f)))))
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(100.dp)
+                .background(Brush.verticalGradient(listOf(BgBottom.copy(alpha = 0f), BgBottom.copy(alpha = 0.85f)))))
             Box(Modifier.align(Alignment.BottomCenter)) {
                 BottomBar(tab, onSelect = { tab = it; sub = null }, onAdd = { form = FormTarget(null, EXPENSE) })
             }
@@ -111,8 +111,7 @@ private fun FormHost(vm: FinanceVM, target: FormTarget, onClose: () -> Unit) {
 private fun BottomBar(selected: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit) {
     // แถบเมนูลอย: แคปซูลขาวโปร่ง มีเงาม่วงนุ่ม ๆ ห่างขอบจอ
     Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp)) {
-        Surface(Modifier.fillMaxWidth().softShadow(34.dp, 14.dp, 0.22f), color = Color.White.copy(alpha = 0.96f),
-            shape = RoundedCornerShape(34.dp), border = BorderStroke(1.dp, Color.White)) {
+        Surface(Modifier.fillMaxWidth().frosted(34.dp, Color.White, 0.74f, 14.dp), color = Color.Transparent) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 NavItem(Glyph.Home, "หน้าหลัก", selected == 0) { onSelect(0) }
                 NavItem(Glyph.List, "รายการ", selected == 1) { onSelect(1) }

@@ -47,8 +47,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
 val palette = listOf(
-    Color(0xFF6FBF9A), Color(0xFFF5A06A), Color(0xFFFCCBA9), Color(0xFFB4B1C9), Color(0xFF5AB4F5),
-    Color(0xFFF7BE6B), Color(0xFF9B8CF5), Color(0xFFE79AB8), Color(0xFF7CCFC4), Color(0xFFC9C3F5)
+    Color(0xFF5B8DFF), Color(0xFFFFA94D), Color(0xFF2EC4A0), Color(0xFFB48CF5), Color(0xFFA8A9D8),
+    Color(0xFFFFC66B), Color(0xFFF58BB0), Color(0xFF4CC9E0), Color(0xFF8FD18B), Color(0xFFE79A6B)
 )
 
 // ---------- ตัวช่วยร่วม: การกดมีแรงตอบสนอง / แอนิเมชันเข้าครั้งแรก ----------
@@ -78,8 +78,8 @@ fun rememberIntro(key: String, durationMs: Int = 650): Float {
 
 @Composable
 fun SoftCard(modifier: Modifier = Modifier, tint: Color = Color.White, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier = modifier.fillMaxWidth().softShadow(28.dp, 12.dp), shape = RoundedCornerShape(28.dp),
-        color = tint.copy(alpha = 0.95f), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f))) {
+    // การ์ดกระจกฝ้า: โปร่งแสง ขอบสะท้อนแสง เงานุ่ม
+    Surface(modifier = modifier.fillMaxWidth().frosted(28.dp, tint, 0.58f, 12.dp), color = Color.Transparent, contentColor = Ink) {
         Column(Modifier.padding(18.dp), content = content)
     }
 }
@@ -92,11 +92,9 @@ fun ScreenTitle(text: String) {
 
 @Composable
 fun SectionTitle(text: String, glyph: Glyph? = null, trailing: @Composable (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (glyph != null) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(Mint), contentAlignment = Alignment.Center) {
-                LineIcon(glyph, Moss, Modifier.size(20.dp))
-            }
+            LineIcon(glyph, Moss, Modifier.size(26.dp))
             Spacer(Modifier.width(10.dp))
         }
         Text(text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Ink, modifier = Modifier.weight(1f))
@@ -127,7 +125,8 @@ fun Pill(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 fun Stat(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
     val textColor = when (color) { ExpenseRed -> ExpenseText; IncomeGreen -> IncomeText; else -> color }
-    Column(modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(18.dp)).background(color.copy(alpha = 0.13f))
+    Column(modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(20.dp)).background(color.copy(alpha = 0.16f))
+        .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
         .padding(vertical = 12.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, fontSize = 12.sp, color = InkSoft)
         Spacer(Modifier.height(3.dp))

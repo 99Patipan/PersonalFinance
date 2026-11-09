@@ -47,8 +47,9 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
         item {
             val intro = rememberIntro("hero", 800)
             val shown = (total * intro.toDouble()).toLong()
-            Surface(Modifier.fillMaxWidth().softShadow(28.dp, 16.dp, 0.30f), shape = RoundedCornerShape(28.dp), color = Forest) {
-                Box(Modifier.background(Brush.linearGradient(listOf(Forest, ForestLight))).drawBehind {
+            Surface(Modifier.fillMaxWidth().softShadow(28.dp, 16.dp, 0.30f), shape = RoundedCornerShape(28.dp), color = Color.Transparent,
+                border = BorderStroke(1.2.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.6f))))) {
+                Box(Modifier.background(Brush.linearGradient(listOf(Forest.copy(alpha = 0.92f), ForestLight.copy(alpha = 0.88f)))).drawBehind {
                     drawCircle(Color.White.copy(alpha = 0.12f), radius = size.width * 0.42f,
                         center = Offset(size.width * 1.0f, size.height * 0.0f))
                     drawCircle(Color.White.copy(alpha = 0.06f), radius = size.width * 0.22f,
@@ -68,7 +69,8 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
                             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 row.forEach { w ->
                                     Row(Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
-                                        .background(Color.White.copy(alpha = if (w.includeInTotal) 0.20f else 0.08f)).padding(horizontal = 12.dp, vertical = 10.dp),
+                                        .background(Color.White.copy(alpha = if (w.includeInTotal) 0.20f else 0.08f))
+                                        .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.size(10.dp).background(Color(w.color), CircleShape))
                                         Spacer(Modifier.width(8.dp))
@@ -184,12 +186,12 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
 }
 
 /** สีพื้นช่องปฏิทิน (ครีมอุ่น) – ปรับสีได้ที่นี่ */
-private val CalEmpty = Color(0xFFF1EEFF)        // วันที่ไม่มีรายการ: ลาเวนเดอร์อ่อน
-private val CalEmptyBorder = Color(0xFFE6E1FB)
-private val CalExpense = Color(0xFFFFEBDA)       // วันที่มีรายจ่าย: พีชอ่อน
-private val CalExpenseBorder = Color(0xFFFAD3B0)
-private val CalIncome = Color(0xFFDFF5EA)        // วันที่มีแต่รายรับ: เขียวอ่อน
-private val CalIncomeBorder = Color(0xFFBFE8D3)
+private val CalEmpty = Color(0x61FFFFFF)         // วันที่ไม่มีรายการ: ขาวโปร่ง (กระจกฝ้า)
+private val CalEmptyBorder = Color(0x99FFFFFF)
+private val CalExpense = Color(0x66FFB067)       // วันที่มีรายจ่าย: ส้มโปร่ง
+private val CalExpenseBorder = Color(0x99FFD2A6)
+private val CalIncome = Color(0x6634C79A)        // วันที่มีแต่รายรับ: เขียวโปร่ง
+private val CalIncomeBorder = Color(0x99A8EBD3)
 
 /** ยอดเงินในช่องปฏิทิน: เต็มจำนวนมีคอมมา (ต่ำกว่า 100 บาทแสดงสตางค์ถ้ามี) */
 private fun dayMoney(c: Long): String =
@@ -231,7 +233,7 @@ fun CalendarGrid(ym: YearMonth, monthTx: List<Txn>, selected: LocalDate?, onSele
                     Column(Modifier.weight(1f).height(66.dp).padding(1.5.dp).clip(RoundedCornerShape(14.dp))
                         .background(CalEmpty.copy(alpha = 0.55f)).padding(horizontal = 4.dp, vertical = 4.dp),
                         horizontalAlignment = Alignment.End) {
-                        Text("$n", fontSize = 11.sp, color = Moss.copy(alpha = 0.30f))
+                        Text("$n", fontSize = 11.sp, color = Ink.copy(alpha = 0.35f))
                     }
                     continue
                 }
@@ -244,7 +246,7 @@ fun CalendarGrid(ym: YearMonth, monthTx: List<Txn>, selected: LocalDate?, onSele
                 Column(
                     Modifier.weight(1f).height(66.dp).padding(1.5.dp).clip(RoundedCornerShape(14.dp))
                         .background(when {
-                            isSel -> Color.White
+                            isSel -> Moss
                             exp > 0 -> CalExpense
                             inc > 0 -> CalIncome
                             else -> CalEmpty
@@ -260,13 +262,13 @@ fun CalendarGrid(ym: YearMonth, monthTx: List<Txn>, selected: LocalDate?, onSele
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("$d", Modifier.fillMaxWidth().padding(end = 3.dp), textAlign = TextAlign.End, fontSize = 11.sp,
-                        color = if (isToday || isSel) Moss else Ink.copy(alpha = 0.8f),
+                        color = if (isSel) Color.White else if (isToday) Moss else Ink.copy(alpha = 0.85f),
                         fontWeight = if (isToday || isSel) FontWeight.ExtraBold else FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
                     // วันที่มีรายการ: แสดงทั้งรายจ่าย (ส้ม) และรายรับ (เขียว) ฝั่งที่เป็น 0 จะจางลง
                     if (list.isNotEmpty()) {
-                        DayAmount(exp, ExpenseText)
-                        DayAmount(inc, IncomeText)
+                        DayAmount(exp, if (isSel) Color.White else ExpenseText)
+                        DayAmount(inc, if (isSel) Color.White else IncomeText)
                     }
                 }
             }

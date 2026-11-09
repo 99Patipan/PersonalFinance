@@ -90,8 +90,8 @@ fun calcKey(e: String, k: String): String {
     }
 }
 
-private val KeyBg = Color(0xFFF1EFFF)
-private val KeyBorder = Color(0xFFDDD9F8)
+private val KeyBg = Color(0xFFEAF0FF)
+private val KeyBorder = Color(0xFFD2DDFB)
 
 @Composable
 private fun PadKey(modifier: Modifier, bg: Color = KeyBg, onClick: () -> Unit, content: @Composable () -> Unit) {
