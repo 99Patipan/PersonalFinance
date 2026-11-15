@@ -75,7 +75,7 @@ private fun MainContent(vm: FinanceVM) {
                         "categories" -> CategoriesScreen(vm) { sub = null }
                         "budgets" -> BudgetsScreen(vm) { sub = null }
                         "tab1" -> TransactionsScreen(vm) { detail = it }
-                        "tab2" -> ReportsScreen(vm)
+                        "tab2" -> ReportsScreen(vm) { detail = it }
                         "tab3" -> SettingsScreen(vm) { sub = it }
                         else -> DashboardScreen(vm, onOpen = { detail = it }, onSeeAll = { tab = 1 })
                     }

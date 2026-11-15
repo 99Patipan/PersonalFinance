@@ -24,10 +24,13 @@ import java.time.*
 import java.util.Locale
 
 @Composable
-fun ReportsScreen(vm: FinanceVM) {
+fun ReportsScreen(vm: FinanceVM, onOpen: (Txn) -> Unit = {}) {
     val txns by vm.txns.collectAsState()
     val cats by vm.categories.collectAsState()
     val catMap = remember(cats) { cats.associateBy { it.id } }
+    val wallets by vm.wallets.collectAsState()
+    val wMap = remember(wallets) { wallets.associateBy { it.id } }
+    var pickedCat by remember { mutableStateOf<CatPick?>(null) }
     var yearMode by remember { mutableStateOf(false) }
     var ym by remember { mutableStateOf(YearMonth.now()) }
     var year by remember { mutableStateOf(LocalDate.now().year) }
@@ -124,10 +127,18 @@ fun ReportsScreen(vm: FinanceVM) {
             SoftCard {
                 SectionTitle("สัดส่วนรายจ่ายตามหมวดหมู่")
                 Spacer(Modifier.height(8.dp))
-                CategoryShare(byCat.map { catName(it.first?.let { id -> catMap[id] }) to it.second }, introKey = "rep-donut")
+                CategoryShare(byCat.map { catName(it.first?.let { id -> catMap[id] }) to it.second }, introKey = "rep-donut",
+                    onItemClick = { i -> pickedCat = CatPick(byCat[i].first) })
             }
         }
         item { Spacer(Modifier.height(8.dp)) }
+    }
+
+    pickedCat?.let { pc ->
+        CategoryTxnDialog(
+            title = catName(pc.id?.let { catMap[it] }), subtitle = if (yearMode) "ปี ${year + 543}" else monthLabel(ym),
+            txns = period.filter { it.type == EXPENSE && it.categoryId == pc.id },
+            cats = catMap, wallets = wMap, onOpen = onOpen, onDismiss = { pickedCat = null })
     }
 }
 private fun abs(x: Long) = if (x < 0) -x else x

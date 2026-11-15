@@ -203,10 +203,11 @@ fun ChartLegend() {
 }
 
 @Composable
-fun CategoryShare(items: List<Pair<String, Long>>, introKey: String = "donut") {
+fun CategoryShare(items: List<Pair<String, Long>>, introKey: String = "donut", onItemClick: ((Int) -> Unit)? = null) {
     val total = items.sumOf { it.second }
     if (total <= 0) { EmptyHint("ยังไม่มีรายจ่ายในช่วงนี้"); return }
     val grow = rememberIntro(introKey, 800)
+    var showAll by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(176.dp)) {
             val sw = 26.dp.toPx()
@@ -225,15 +226,65 @@ fun CategoryShare(items: List<Pair<String, Long>>, introKey: String = "donut") {
             Text("บาท", fontSize = 12.sp, color = InkSoft)
         }
     }
-    Spacer(Modifier.height(14.dp))
-    items.take(8).forEachIndexed { i, p ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+    Spacer(Modifier.height(10.dp))
+    if (onItemClick != null) Text("แตะที่หมวดหมู่เพื่อดูรายการ", fontSize = 12.sp, color = InkSoft,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp), textAlign = TextAlign.Center)
+    val shown = if (showAll) items.size else minOf(items.size, 8)
+    items.take(shown).forEachIndexed { i, p ->
+        val rowMod = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .let { if (onItemClick != null) it.pressClickable { onItemClick(i) } else it }
+            .padding(vertical = 8.dp, horizontal = 4.dp)
+        Row(rowMod, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(12.dp).background(palette[i % palette.size], CircleShape))
             Spacer(Modifier.width(10.dp))
             Text(p.first, Modifier.weight(1f), fontSize = 15.sp, maxLines = 1)
             Text(String.format(Locale.US, "%.0f%%", p.second * 100.0 / total), fontSize = 13.sp, color = InkSoft)
             Spacer(Modifier.width(10.dp))
             Text("${money(p.second)} บาท", style = Num, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            if (onItemClick != null) {
+                Spacer(Modifier.width(2.dp))
+                LineIcon(Glyph.ChevronRight, InkSoft, Modifier.size(16.dp))
+            }
+        }
+    }
+    if (items.size > 8) TextButton(onClick = { showAll = !showAll }, modifier = Modifier.fillMaxWidth()) {
+        Text(if (showAll) "ย่อรายการ" else "แสดงทั้งหมด ${items.size} หมวด", fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** รายการรายจ่ายของหมวดหมู่ที่เลือก (แตะแถวเพื่อเปิดรายละเอียด/แก้ไข/ลบ) */
+@Composable
+fun CategoryTxnDialog(
+    title: String, subtitle: String, txns: List<Txn>,
+    cats: Map<String, Category>, wallets: Map<String, Wallet>,
+    onOpen: (Txn) -> Unit, onDismiss: () -> Unit
+) {
+    // ถ้าลบรายการจนหมดแล้วให้ปิดเอง
+    if (txns.isEmpty()) { LaunchedEffect(Unit) { onDismiss() }; return }
+    val sorted = remember(txns) { txns.sortedByDescending { it.ldt } }
+    val total = sorted.sumOf { it.amountCents }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.padding(horizontal = 16.dp, vertical = 48.dp).fillMaxWidth().heightIn(max = 620.dp),
+            shape = RoundedCornerShape(28.dp), color = Color.White.copy(alpha = 0.97f), contentColor = Ink) {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                        Text("$subtitle • ${sorted.size} รายการ", fontSize = 13.sp, color = InkSoft)
+                    }
+                    NavCircle(Glyph.Close, "ปิด", onDismiss)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Mint).padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("รวมรายจ่าย", Modifier.weight(1f), fontSize = 14.sp, color = InkSoft)
+                    Text("${money(total)} บาท", style = Num, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = ExpenseText)
+                }
+                Spacer(Modifier.height(6.dp))
+                LazyColumn(Modifier.weight(1f, fill = false)) {
+                    items(sorted, key = { it.id }) { t -> TxnRow(t, cats, wallets) { onOpen(t) } }
+                }
+            }
         }
     }
 }

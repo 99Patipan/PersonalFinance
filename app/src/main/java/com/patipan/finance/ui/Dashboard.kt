@@ -26,6 +26,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 
+/** หมวดหมู่ที่ผู้ใช้แตะดูรายการ (id = null คือ "ไม่ระบุหมวด") */
+data class CatPick(val id: String?)
+
 @Composable
 fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) {
     val wallets by vm.wallets.collectAsState()
@@ -38,6 +41,7 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
     val catMap = remember(cats) { cats.associateBy { it.id } }
     val wMap = remember(wallets) { wallets.associateBy { it.id } }
     val monthTx = remember(txns, ym) { inMonth(txns, ym) }
+    var pickedCat by remember { mutableStateOf<CatPick?>(null) }
     val income = sumOf(monthTx, INCOME)
     val expense = sumOf(monthTx, EXPENSE)
     val total = totalBalance(wallets, txns)
@@ -144,7 +148,9 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
             SoftCard {
                 SectionTitle("ค่าใช้จ่ายตามหมวดหมู่", Glyph.Tag)
                 Spacer(Modifier.height(6.dp))
-                CategoryShare(expenseByCat(monthTx).map { catName(it.first?.let { id -> catMap[id] }) to it.second })
+                val byCat = remember(monthTx) { expenseByCat(monthTx) }
+                CategoryShare(byCat.map { catName(it.first?.let { id -> catMap[id] }) to it.second },
+                    onItemClick = { i -> pickedCat = CatPick(byCat[i].first) })
             }
         }
         // 6) เป้าหมายงบประมาณ
@@ -182,6 +188,13 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
             }
         }
         item { Spacer(Modifier.height(8.dp)) }
+    }
+
+    pickedCat?.let { pc ->
+        CategoryTxnDialog(
+            title = catName(pc.id?.let { catMap[it] }), subtitle = monthLabel(ym),
+            txns = monthTx.filter { it.type == EXPENSE && it.categoryId == pc.id },
+            cats = catMap, wallets = wMap, onOpen = onOpen, onDismiss = { pickedCat = null })
     }
 }
 
