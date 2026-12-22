@@ -26,6 +26,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 
+/** หมวดหมู่ที่ผู้ใช้แตะดูรายการ (id = null คือ "ไม่ระบุหมวด") */
+data class CatPick(val id: String?)
+
 @Composable
 fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) {
     val wallets by vm.wallets.collectAsState()
@@ -38,21 +41,23 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
     val catMap = remember(cats) { cats.associateBy { it.id } }
     val wMap = remember(wallets) { wallets.associateBy { it.id } }
     val monthTx = remember(txns, ym) { inMonth(txns, ym) }
+    var pickedCat by remember { mutableStateOf<CatPick?>(null) }
     val income = sumOf(monthTx, INCOME)
     val expense = sumOf(monthTx, EXPENSE)
     val total = totalBalance(wallets, txns)
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + BottomBarSpace), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // 1) ยอดรวม + กระเป๋า — ตัวเลขใหญ่คือพระเอกของหน้า ไล่ขึ้นครั้งแรกที่เปิดแอป
         item {
             val intro = rememberIntro("hero", 800)
             val shown = (total * intro.toDouble()).toLong()
-            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = Forest) {
-                Box(Modifier.background(Brush.linearGradient(listOf(Forest, ForestLight))).drawBehind {
-                    drawCircle(Color.White.copy(alpha = 0.07f), radius = size.width * 0.38f,
-                        center = Offset(size.width * 0.96f, size.height * 0.02f))
-                    drawCircle(Color.White.copy(alpha = 0.05f), radius = size.width * 0.20f,
-                        center = Offset(size.width * 0.78f, size.height * 0.98f))
+            Surface(Modifier.fillMaxWidth().softShadow(28.dp, 16.dp, 0.30f), shape = RoundedCornerShape(28.dp), color = Color.Transparent,
+                border = BorderStroke(1.2.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.6f))))) {
+                Box(Modifier.background(Brush.linearGradient(listOf(Forest.copy(alpha = 0.92f), ForestLight.copy(alpha = 0.88f)))).drawBehind {
+                    drawCircle(Color.White.copy(alpha = 0.12f), radius = size.width * 0.42f,
+                        center = Offset(size.width * 1.0f, size.height * 0.0f))
+                    drawCircle(Color.White.copy(alpha = 0.06f), radius = size.width * 0.22f,
+                        center = Offset(size.width * 0.80f, size.height * 1.0f))
                 }) {
                     Column(Modifier.padding(22.dp)) {
                         Text("ยอดเงินคงเหลือรวม", fontSize = 14.sp, color = Color.White.copy(alpha = 0.9f))
@@ -67,8 +72,9 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
                         wallets.chunked(2).forEach { row ->
                             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 row.forEach { w ->
-                                    Row(Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
-                                        .background(Color.White.copy(alpha = if (w.includeInTotal) 0.16f else 0.07f)).padding(horizontal = 12.dp, vertical = 10.dp),
+                                    Row(Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                                        .background(Color.White.copy(alpha = if (w.includeInTotal) 0.20f else 0.08f))
+                                        .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.size(10.dp).background(Color(w.color), CircleShape))
                                         Spacer(Modifier.width(8.dp))
@@ -99,7 +105,7 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
                     Stat("รายจ่ายรวม", "${money(expense)} บาท", ExpenseRed, Modifier.weight(1f))
                     Stat("รายรับรวม", "${money(income)} บาท", IncomeGreen, Modifier.weight(1f))
-                    Stat("ยอดสุทธิ", "${money(income - expense)} บาท", if (income - expense < 0) ExpenseRed else Ink, Modifier.weight(1f))
+                    Stat("ยอดสุทธิ", "${money(income - expense)} บาท", if (income - expense < 0) ExpenseRed else Moss, Modifier.weight(1f))
                 }
                 CalendarGrid(ym, monthTx, sel) { d -> vm.selectedDay.value = if (sel == d) null else d }
             }
@@ -109,11 +115,11 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
             val day = sel?.let { s -> txns.filter { it.localDate == s } }
             SoftCard {
                 if (sel == null) {
-                    SectionTitle("ธุรกรรมล่าสุด") { TextButton(onClick = onSeeAll) { Text("ดูทั้งหมด") } }
+                    SectionTitle("ธุรกรรมล่าสุด", Glyph.Wallet) { TextButton(onClick = onSeeAll) { Text("ดูทั้งหมด", fontWeight = FontWeight.SemiBold); LineIcon(Glyph.ChevronRight, Moss, Modifier.size(16.dp)) } }
                     if (txns.isEmpty()) EmptyHint("ยังไม่มีรายการ กดปุ่ม + เพื่อเพิ่มรายการแรก")
                     txns.take(5).forEach { TxnRow(it, catMap, wMap) { onOpen(it) } }
                 } else {
-                    SectionTitle("รายการวันที่ ${dateLabel(sel!!)}") {
+                    SectionTitle("รายการวันที่ ${dateLabel(sel!!)}", Glyph.Calendar) {
                         TextButton(onClick = { vm.selectedDay.value = null }) { Text("ล่าสุด") }
                     }
                     if (day.isNullOrEmpty()) EmptyHint("ไม่มีรายการในวันนี้")
@@ -124,7 +130,7 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
         // 4) กราฟรายวัน
         item {
             SoftCard {
-                SectionTitle("กราฟรายรับ-รายจ่าย ${thMonths[ym.monthValue - 1]}")
+                SectionTitle("กราฟรายรับ-รายจ่าย ${thMonths[ym.monthValue - 1]}", Glyph.Chart)
                 val n = ym.lengthOfMonth()
                 val inc = (1..n).map { d -> sumOf(monthTx.filter { it.localDate.dayOfMonth == d }, INCOME) }
                 val exp = (1..n).map { d -> sumOf(monthTx.filter { it.localDate.dayOfMonth == d }, EXPENSE) }
@@ -140,15 +146,17 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
         // 5) สัดส่วนค่าใช้จ่าย (โดนัท)
         item {
             SoftCard {
-                SectionTitle("ค่าใช้จ่ายตามหมวดหมู่")
+                SectionTitle("ค่าใช้จ่ายตามหมวดหมู่", Glyph.Tag)
                 Spacer(Modifier.height(6.dp))
-                CategoryShare(expenseByCat(monthTx).map { catName(it.first?.let { id -> catMap[id] }) to it.second })
+                val byCat = remember(monthTx) { expenseByCat(monthTx) }
+                CategoryShare(byCat.map { catName(it.first?.let { id -> catMap[id] }) to it.second },
+                    onItemClick = { i -> pickedCat = CatPick(byCat[i].first) })
             }
         }
         // 6) เป้าหมายงบประมาณ
         item {
             SoftCard {
-                SectionTitle("เป้าหมายงบประมาณ")
+                SectionTitle("เป้าหมายงบประมาณ", Glyph.Target)
                 if (budgets.isEmpty()) EmptyHint("ยังไม่ได้ตั้งงบประมาณ ไปที่ ตั้งค่า > งบประมาณ")
                 budgets.forEach { b ->
                     val c = catMap[b.categoryId] ?: return@forEach
@@ -161,12 +169,12 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
         item {
             val notes = monthTx.filter { it.note.isNotBlank() }
             SoftCard {
-                SectionTitle("บันทึกของฉัน")
+                SectionTitle("บันทึกของฉัน", Glyph.Pencil)
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.Top) {
                     Box(Modifier.padding(top = 12.dp)) { LineIcon(Glyph.Pencil, Moss, Modifier.size(24.dp)) }
                     Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Sand.copy(alpha = 0.7f)).padding(14.dp)) {
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(Sand.copy(alpha = 0.8f)).padding(14.dp)) {
                         if (notes.isEmpty()) Text("ยังไม่มีบันทึกในเดือนนี้ (เพิ่มได้ในช่อง หมายเหตุ ของแต่ละรายการ)",
                             fontSize = 14.sp, color = InkSoft)
                         notes.take(10).forEach {
@@ -181,11 +189,22 @@ fun DashboardScreen(vm: FinanceVM, onOpen: (Txn) -> Unit, onSeeAll: () -> Unit) 
         }
         item { Spacer(Modifier.height(8.dp)) }
     }
+
+    pickedCat?.let { pc ->
+        CategoryTxnDialog(
+            title = catName(pc.id?.let { catMap[it] }), subtitle = monthLabel(ym),
+            txns = monthTx.filter { it.type == EXPENSE && it.categoryId == pc.id },
+            cats = catMap, wallets = wMap, onOpen = onOpen, onDismiss = { pickedCat = null })
+    }
 }
 
 /** สีพื้นช่องปฏิทิน (ครีมอุ่น) – ปรับสีได้ที่นี่ */
-private val CalCell = Color(0xFFFBF1DE)
-private val CalCellBorder = Color(0xFFF1E6CC)
+private val CalEmpty = Color(0x61FFFFFF)         // วันที่ไม่มีรายการ: ขาวโปร่ง (กระจกฝ้า)
+private val CalEmptyBorder = Color(0x99FFFFFF)
+private val CalExpense = Color(0x66FFB067)       // วันที่มีรายจ่าย: ส้มโปร่ง
+private val CalExpenseBorder = Color(0x99FFD2A6)
+private val CalIncome = Color(0x6634C79A)        // วันที่มีแต่รายรับ: เขียวโปร่ง
+private val CalIncomeBorder = Color(0x99A8EBD3)
 
 /** ยอดเงินในช่องปฏิทิน: เต็มจำนวนมีคอมมา (ต่ำกว่า 100 บาทแสดงสตางค์ถ้ามี) */
 private fun dayMoney(c: Long): String =
@@ -214,7 +233,7 @@ fun CalendarGrid(ym: YearMonth, monthTx: List<Txn>, selected: LocalDate?, onSele
     val rows = (offset + days + 6) / 7
     val today = LocalDate.now()
     Row(Modifier.fillMaxWidth()) {
-        thDays.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = InkSoft) }
+        thDays.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = Moss.copy(alpha = 0.75f)) }
     }
     Spacer(Modifier.height(4.dp))
     for (r in 0 until rows) {
@@ -224,10 +243,10 @@ fun CalendarGrid(ym: YearMonth, monthTx: List<Txn>, selected: LocalDate?, onSele
                 if (d < 1 || d > days) {
                     // วันของเดือนก่อน/หลัง แสดงเป็นสีจาง
                     val n = if (d < 1) prevDays + d else d - days
-                    Column(Modifier.weight(1f).height(66.dp).padding(1.5.dp).clip(RoundedCornerShape(12.dp))
-                        .background(CalCell.copy(alpha = 0.45f)).padding(horizontal = 4.dp, vertical = 4.dp),
+                    Column(Modifier.weight(1f).height(66.dp).padding(1.5.dp).clip(RoundedCornerShape(14.dp))
+                        .background(CalEmpty.copy(alpha = 0.55f)).padding(horizontal = 4.dp, vertical = 4.dp),
                         horizontalAlignment = Alignment.End) {
-                        Text("$n", fontSize = 11.sp, color = Ink.copy(alpha = 0.25f))
+                        Text("$n", fontSize = 11.sp, color = Ink.copy(alpha = 0.35f))
                     }
                     continue
                 }
@@ -238,21 +257,31 @@ fun CalendarGrid(ym: YearMonth, monthTx: List<Txn>, selected: LocalDate?, onSele
                 val isSel = date == selected
                 val isToday = date == today
                 Column(
-                    Modifier.weight(1f).height(66.dp).padding(1.5.dp).clip(RoundedCornerShape(12.dp))
-                        .background(if (isSel) Mint else CalCell)
-                        .border(if (isToday || isSel) 1.5.dp else 1.dp,
-                            if (isToday || isSel) Moss else CalCellBorder, RoundedCornerShape(12.dp))
+                    Modifier.weight(1f).height(66.dp).padding(1.5.dp).clip(RoundedCornerShape(14.dp))
+                        .background(when {
+                            isSel -> Moss
+                            exp > 0 -> CalExpense
+                            inc > 0 -> CalIncome
+                            else -> CalEmpty
+                        })
+                        .border(if (isSel) 2.dp else if (isToday) 1.5.dp else 1.dp,
+                            when {
+                                isToday || isSel -> Moss
+                                exp > 0 -> CalExpenseBorder
+                                inc > 0 -> CalIncomeBorder
+                                else -> CalEmptyBorder
+                            }, RoundedCornerShape(14.dp))
                         .clickable { onSelect(date) }.padding(horizontal = 1.dp, vertical = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("$d", Modifier.fillMaxWidth().padding(end = 3.dp), textAlign = TextAlign.End, fontSize = 11.sp,
-                        color = if (isToday || isSel) Moss else InkSoft,
-                        fontWeight = if (isToday || isSel) FontWeight.Bold else FontWeight.Normal)
+                        color = if (isSel) Color.White else if (isToday) Moss else Ink.copy(alpha = 0.85f),
+                        fontWeight = if (isToday || isSel) FontWeight.ExtraBold else FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
                     // วันที่มีรายการ: แสดงทั้งรายจ่าย (ส้ม) และรายรับ (เขียว) ฝั่งที่เป็น 0 จะจางลง
                     if (list.isNotEmpty()) {
-                        DayAmount(exp, ExpenseText)
-                        DayAmount(inc, IncomeText)
+                        DayAmount(exp, if (isSel) Color.White else ExpenseText)
+                        DayAmount(inc, if (isSel) Color.White else IncomeText)
                     }
                 }
             }

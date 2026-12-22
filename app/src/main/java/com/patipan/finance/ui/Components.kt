@@ -47,8 +47,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
 val palette = listOf(
-    Color(0xFF8DAA93), Color(0xFFF59A62), Color(0xFFB7CBBB), Color(0xFFF9C3A1), Color(0xFF6F9479),
-    Color(0xFFD9C7A3), Color(0xFF9FB8C4), Color(0xFFC9A7B8), Color(0xFFB5B58A), Color(0xFF8C9A8F)
+    Color(0xFF5B8DFF), Color(0xFFFFA94D), Color(0xFF2EC4A0), Color(0xFFB48CF5), Color(0xFFA8A9D8),
+    Color(0xFFFFC66B), Color(0xFFF58BB0), Color(0xFF4CC9E0), Color(0xFF8FD18B), Color(0xFFE79A6B)
 )
 
 // ---------- ตัวช่วยร่วม: การกดมีแรงตอบสนอง / แอนิเมชันเข้าครั้งแรก ----------
@@ -78,8 +78,8 @@ fun rememberIntro(key: String, durationMs: Int = 650): Float {
 
 @Composable
 fun SoftCard(modifier: Modifier = Modifier, tint: Color = Color.White, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = tint,
-        border = BorderStroke(1.dp, Ink.copy(alpha = 0.07f))) {
+    // การ์ดกระจกฝ้า: โปร่งแสง ขอบสะท้อนแสง เงานุ่ม
+    Surface(modifier = modifier.fillMaxWidth().frosted(28.dp, tint, 0.58f, 12.dp), color = Color.Transparent, contentColor = Ink) {
         Column(Modifier.padding(18.dp), content = content)
     }
 }
@@ -91,9 +91,13 @@ fun ScreenTitle(text: String) {
 }
 
 @Composable
-fun SectionTitle(text: String, trailing: @Composable (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
+fun SectionTitle(text: String, glyph: Glyph? = null, trailing: @Composable (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (glyph != null) {
+            LineIcon(glyph, Moss, Modifier.size(26.dp))
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Ink, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
 }
@@ -121,7 +125,8 @@ fun Pill(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 fun Stat(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
     val textColor = when (color) { ExpenseRed -> ExpenseText; IncomeGreen -> IncomeText; else -> color }
-    Column(modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(18.dp)).background(color.copy(alpha = 0.10f))
+    Column(modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(20.dp)).background(color.copy(alpha = 0.16f))
+        .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
         .padding(vertical = 12.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, fontSize = 12.sp, color = InkSoft)
         Spacer(Modifier.height(3.dp))
@@ -143,7 +148,7 @@ fun TxnRow(t: Txn, cats: Map<String, Category>, wallets: Map<String, Wallet>, sh
     val sub = if (t.type == TRANSFER) "${wallets[t.walletId]?.name ?: "-"} → ${wallets[t.toWalletId]?.name ?: "-"}"
     else "${cat?.name ?: "ไม่ระบุหมวด"} • ${wallets[t.walletId]?.name ?: "-"}"
     val amountColor = when (t.type) { INCOME -> IncomeText; EXPENSE -> ExpenseText; else -> InkSoft }
-    val circle = when (t.type) { INCOME -> Mint; EXPENSE -> Yellow; else -> Sand }
+    val circle = when (t.type) { INCOME -> MintGreen; EXPENSE -> Yellow; else -> Sand }
     val sign = when (t.type) { INCOME -> "+"; EXPENSE -> "-"; else -> "" }
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).pressClickable(onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -198,10 +203,11 @@ fun ChartLegend() {
 }
 
 @Composable
-fun CategoryShare(items: List<Pair<String, Long>>, introKey: String = "donut") {
+fun CategoryShare(items: List<Pair<String, Long>>, introKey: String = "donut", onItemClick: ((Int) -> Unit)? = null) {
     val total = items.sumOf { it.second }
     if (total <= 0) { EmptyHint("ยังไม่มีรายจ่ายในช่วงนี้"); return }
     val grow = rememberIntro(introKey, 800)
+    var showAll by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(176.dp)) {
             val sw = 26.dp.toPx()
@@ -220,15 +226,65 @@ fun CategoryShare(items: List<Pair<String, Long>>, introKey: String = "donut") {
             Text("บาท", fontSize = 12.sp, color = InkSoft)
         }
     }
-    Spacer(Modifier.height(14.dp))
-    items.take(8).forEachIndexed { i, p ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+    Spacer(Modifier.height(10.dp))
+    if (onItemClick != null) Text("แตะที่หมวดหมู่เพื่อดูรายการ", fontSize = 12.sp, color = InkSoft,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp), textAlign = TextAlign.Center)
+    val shown = if (showAll) items.size else minOf(items.size, 8)
+    items.take(shown).forEachIndexed { i, p ->
+        val rowMod = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .let { if (onItemClick != null) it.pressClickable { onItemClick(i) } else it }
+            .padding(vertical = 8.dp, horizontal = 4.dp)
+        Row(rowMod, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(12.dp).background(palette[i % palette.size], CircleShape))
             Spacer(Modifier.width(10.dp))
             Text(p.first, Modifier.weight(1f), fontSize = 15.sp, maxLines = 1)
             Text(String.format(Locale.US, "%.0f%%", p.second * 100.0 / total), fontSize = 13.sp, color = InkSoft)
             Spacer(Modifier.width(10.dp))
             Text("${money(p.second)} บาท", style = Num, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            if (onItemClick != null) {
+                Spacer(Modifier.width(2.dp))
+                LineIcon(Glyph.ChevronRight, InkSoft, Modifier.size(16.dp))
+            }
+        }
+    }
+    if (items.size > 8) TextButton(onClick = { showAll = !showAll }, modifier = Modifier.fillMaxWidth()) {
+        Text(if (showAll) "ย่อรายการ" else "แสดงทั้งหมด ${items.size} หมวด", fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** รายการรายจ่ายของหมวดหมู่ที่เลือก (แตะแถวเพื่อเปิดรายละเอียด/แก้ไข/ลบ) */
+@Composable
+fun CategoryTxnDialog(
+    title: String, subtitle: String, txns: List<Txn>,
+    cats: Map<String, Category>, wallets: Map<String, Wallet>,
+    onOpen: (Txn) -> Unit, onDismiss: () -> Unit
+) {
+    // ถ้าลบรายการจนหมดแล้วให้ปิดเอง
+    if (txns.isEmpty()) { LaunchedEffect(Unit) { onDismiss() }; return }
+    val sorted = remember(txns) { txns.sortedByDescending { it.ldt } }
+    val total = sorted.sumOf { it.amountCents }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.padding(horizontal = 16.dp, vertical = 48.dp).fillMaxWidth().heightIn(max = 620.dp),
+            shape = RoundedCornerShape(28.dp), color = Color.White.copy(alpha = 0.97f), contentColor = Ink) {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                        Text("$subtitle • ${sorted.size} รายการ", fontSize = 13.sp, color = InkSoft)
+                    }
+                    NavCircle(Glyph.Close, "ปิด", onDismiss)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Mint).padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("รวมรายจ่าย", Modifier.weight(1f), fontSize = 14.sp, color = InkSoft)
+                    Text("${money(total)} บาท", style = Num, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = ExpenseText)
+                }
+                Spacer(Modifier.height(6.dp))
+                LazyColumn(Modifier.weight(1f, fill = false)) {
+                    items(sorted, key = { it.id }) { t -> TxnRow(t, cats, wallets) { onOpen(t) } }
+                }
+            }
         }
     }
 }

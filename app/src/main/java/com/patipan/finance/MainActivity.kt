@@ -21,8 +21,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             vm.msg.collect { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show() }
         }
-        // เปิดจากวิดเจ็ต (handleQuickAdd จะลบ extra ทิ้งหลังรับแล้ว จึงไม่เปิดซ้ำตอนหมุนจอ)
-        handleQuickAdd(intent)
+        // เปิดจากวิดเจ็ตครั้งแรก (ไม่รับซ้ำตอนหมุนจอ/สร้างหน้าใหม่)
+        if (savedInstanceState == null) handleQuickAdd(intent)
         setContent { FinanceTheme { FinanceApp(vm) } }
     }
 

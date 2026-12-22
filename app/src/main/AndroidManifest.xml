@@ -18,30 +18,22 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- ทางลัดเมื่อกดค้างที่ไอคอนแอป: เพิ่มรายจ่าย / เพิ่มรายรับ -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- วิดเจ็ตปุ่มลัด 1 ช่อง: เพิ่มรายจ่าย / เพิ่มรายรับ -->
+        <!-- วิดเจ็ตปุ่มลัดเพิ่มรายการ -->
         <receiver
-            android:name=".QuickAddExpenseWidget"
-            android:label="@string/widget_name_expense"
+            android:name=".QuickAddWidget"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_expense_info" />
-        </receiver>
-        <receiver
-            android:name=".QuickAddIncomeWidget"
-            android:label="@string/widget_name_income"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_income_info" />
+                android:resource="@xml/quick_add_widget_info" />
         </receiver>
     </application>
 </manifest>

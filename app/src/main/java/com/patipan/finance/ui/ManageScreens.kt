@@ -101,11 +101,11 @@ fun WalletsScreen(vm: FinanceVM, onBack: () -> Unit, onTransfer: () -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         PageHeader("กระเป๋าเงิน", onBack) { AddPill { adding = true } }
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + BottomBarSpace),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 val total = totalBalance(wallets, txns)
-                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = Forest) {
+                Surface(Modifier.fillMaxWidth().softShadow(28.dp, 16.dp, 0.30f), shape = RoundedCornerShape(28.dp), color = Forest) {
                     Box(Modifier.background(Brush.linearGradient(listOf(Forest, ForestLight))).padding(22.dp)) {
                         Column(Modifier.align(Alignment.CenterStart)) {
                             Text("ยอดรวมทุกกระเป๋า", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
@@ -224,11 +224,11 @@ fun CategoriesScreen(vm: FinanceVM, onBack: () -> Unit) {
             Pill("รายจ่าย", type == EXPENSE) { type = EXPENSE }
             Pill("รายรับ", type == INCOME) { type = INCOME }
         }
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + BottomBarSpace), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(cats.filter { it.type == type }, key = { it.id }) { c ->
                 SoftCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(44.dp).clip(CircleShape).background(if (type == EXPENSE) Pink else Mint), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(44.dp).clip(CircleShape).background(if (type == EXPENSE) Pink else MintGreen), contentAlignment = Alignment.Center) {
                             CategoryIcon(c.emoji, 30.dp, 22.sp)
                         }
                         Spacer(Modifier.width(12.dp))
@@ -341,7 +341,7 @@ fun BudgetsScreen(vm: FinanceVM, onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         PageHeader("งบประมาณรายเดือน", onBack)
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + BottomBarSpace), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Text("แตะที่หมวดหมู่เพื่อตั้งหรือแก้ไขงบ (นับจากรายจ่ายของเดือนปัจจุบัน)", fontSize = 13.sp, color = InkSoft) }
             items(cats.filter { it.type == EXPENSE }, key = { it.id }) { c ->
                 val b = bMap[c.id]

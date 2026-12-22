@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- เรียงจากบนลงล่าง: ตัวแรกอยู่ใกล้ไอคอนที่สุดในหลายแลนเชอร์ -->
+    <shortcut
+        android:shortcutId="add_expense"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_expense"
+        android:shortcutShortLabel="@string/shortcut_expense_short"
+        android:shortcutLongLabel="@string/shortcut_expense_long">
+        <intent
+            android:action="com.patipan.finance.QUICK_ADD_EXPENSE"
+            android:targetPackage="com.patipan.finance"
+            android:targetClass="com.patipan.finance.MainActivity">
+            <extra android:name="quick_add_type" android:value="EXPENSE" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_income"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_income"
+        android:shortcutShortLabel="@string/shortcut_income_short"
+        android:shortcutLongLabel="@string/shortcut_income_long">
+        <intent
+            android:action="com.patipan.finance.QUICK_ADD_INCOME"
+            android:targetPackage="com.patipan.finance"
+            android:targetClass="com.patipan.finance.MainActivity">
+            <extra android:name="quick_add_type" android:value="INCOME" />
+        </intent>
+    </shortcut>
+</shortcuts>
