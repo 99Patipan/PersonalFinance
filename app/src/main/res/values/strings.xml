@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">สมุดรายรับ-รายจ่าย</string>
+    <string name="app_name">รายรับ-รายจ่าย</string>
     <string name="widget_add_expense">+ รายจ่าย</string>
     <string name="widget_add_income">+ รายรับ</string>
     <string name="widget_desc">ปุ่มลัดเพิ่มรายจ่ายหรือรายรับ</string>
