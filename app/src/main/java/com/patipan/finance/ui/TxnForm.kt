@@ -270,11 +270,7 @@ fun TxnForm(vm: FinanceVM, target: FormTarget, onClose: () -> Unit) {
                     Text("หมวดหมู่", fontSize = 13.sp, color = InkSoft, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                     CategoryGrid(typeCats, catId, onReorder = { vm.reorderCategories(it) }) { catId = it; customCat = ""; error = null }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(customCat, { customCat = it; if (it.isNotBlank()) catId = null; error = null },
-                        label = { Text(if (type == INCOME) "หรือพิมพ์ชื่อหมวดรายรับเอง" else "หรือพิมพ์ว่าจ่ายค่าอะไร (หมวดใหม่)") },
-                        placeholder = { Text("เช่น ค่าเทอม, ค่าขนมลูก, ทำบุญ") },
-                        supportingText = { Text("พิมพ์แล้วบันทึก ระบบจะเพิ่มเป็นหมวดหมู่ให้อัตโนมัติ") },
-                        singleLine = true,
+                    OutlinedTextField(detail, { detail = it }, label = { Text("รายละเอียดเพิ่มเติม") },
                         modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) showPad = false })
                     Spacer(Modifier.height(10.dp))
                 }
@@ -316,8 +312,17 @@ fun TxnForm(vm: FinanceVM, target: FormTarget, onClose: () -> Unit) {
                         modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { LineIcon(Glyph.Clock, Ink, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(timeLabel(dt)) }
                 }
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(detail, { detail = it }, label = { Text("รายละเอียดเพิ่มเติม") },
-                    modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) showPad = false })
+                if (type != TRANSFER) {
+                    OutlinedTextField(customCat, { customCat = it; if (it.isNotBlank()) catId = null; error = null },
+                        label = { Text(if (type == INCOME) "หรือพิมพ์ชื่อหมวดรายรับเอง" else "หรือพิมพ์ว่าจ่ายค่าอะไร (หมวดใหม่)") },
+                        placeholder = { Text("เช่น ค่าเทอม, ค่าขนมลูก, ทำบุญ") },
+                        supportingText = { Text("พิมพ์แล้วบันทึก ระบบจะเพิ่มเป็นหมวดหมู่ให้อัตโนมัติ") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) showPad = false })
+                } else {
+                    OutlinedTextField(detail, { detail = it }, label = { Text("รายละเอียดเพิ่มเติม") },
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) showPad = false })
+                }
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(note, { note = it }, label = { Text("หมายเหตุ") }, minLines = 2,
                     modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) showPad = false })
